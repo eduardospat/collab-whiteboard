@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hub Interativo — Tópico 5: Hierarquia de Memória (Prova 3)</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface2: #1e293b;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent2: #818cf8;
+    --green: #34d399;
+    --red: #fb7185;
+    --amber: #fbbf24;
+    --purple: #c084fc;
+    --cyan: #22d3ee;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  header h1 { font-size: 1.25rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  header h1 span.badge {
+    background: rgba(56,189,248,0.18);
+    color: var(--accent);
+    border: 1px solid rgba(56,189,248,0.4);
+    font-size: 0.72rem;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .countdown {
+    background: rgba(251,191,36,0.12);
+    border: 1px solid rgba(251,191,36,0.35);
+    color: var(--amber);
+    padding: 6px 14px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  nav.tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 12px 24px 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  nav.tabs button {
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    color: var(--muted);
+    padding: 10px 16px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    border-radius: 8px 8px 0 0;
+  }
+  nav.tabs button:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+  nav.tabs button.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: rgba(56,189,248,0.08);
+  }
+  main { max-width: 1440px; margin: 0 auto; padding: 20px 24px 48px; }
+  section.panel { display: none; }
+  section.panel.active { display: block; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 18px;
+  }
+  .card h2 { font-size: 1.08rem; margin-bottom: 10px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+  .card h3 { font-size: 0.96rem; margin-bottom: 8px; color: var(--text); }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  button.btn {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 7px 13px;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  button.btn:hover { border-color: var(--accent); color: var(--accent); }
+  button.btn.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+  button.btn.primary:hover { background: #0369a1; }
+  button.btn.active-preset { background: rgba(56,189,248,0.2); border-color: var(--accent); color: var(--accent); }
+  button.btn.green { background: rgba(52,211,153,0.16); border-color: var(--green); color: var(--green); }
+  button.btn.amber { background: rgba(251,191,36,0.16); border-color: var(--amber); color: var(--amber); }
+
+  input, select, textarea {
+    background: #0f172a;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.86rem;
+    font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  label.field { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; color: var(--muted); }
+  .mono { font-family: 'Cascadia Code', 'Consolas', monospace; }
+
+  /* Bit Anatomy Bar */
+  .bit-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: stretch;
+    margin: 12px 0;
+  }
+  .bit-seg {
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid;
+    text-align: center;
+    min-width: 90px;
+  }
+  .bit-seg .seg-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.85; }
+  .bit-seg .seg-bits { font-family: 'Cascadia Code', Consolas, monospace; font-size: 1rem; font-weight: 700; margin: 2px 0; }
+  .bit-seg .seg-val { font-size: 0.76rem; opacity: 0.9; }
+  .seg-tag { background: rgba(192,132,252,0.14); border-color: rgba(192,132,252,0.5); color: #e9d5ff; }
+  .seg-idx { background: rgba(56,189,248,0.16); border-color: rgba(56,189,248,0.55); color: #bae6fd; }
+  .seg-mux { background: rgba(52,211,153,0.15); border-color: rgba(52,211,153,0.55); color: #a7f3d0; }
+  .seg-off { background: rgba(148,163,184,0.14); border-color: rgba(148,163,184,0.45); color: #cbd5e1; }
+
+  /* Cache Sets Visualization */
+  .cache-grid { display: flex; flex-direction: column; gap: 10px; }
+  .cache-set {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .cache-set.active-set {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(56,189,248,0.2);
+  }
+  .set-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .ways-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 8px;
+  }
+  .way-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    font-size: 0.78rem;
+    position: relative;
+  }
+  .way-box.empty { opacity: 0.45; border-style: dashed; text-align: center; padding: 16px 8px; }
+  .way-box.hit-way { border-color: var(--green); box-shadow: 0 0 0 2px rgba(52,211,153,0.25); }
+  .way-box.new-way { border-color: var(--amber); box-shadow: 0 0 0 2px rgba(251,191,36,0.25); }
+  .way-meta { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-bottom: 6px; flex-wrap: wrap; }
+  .pill {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-size: 0.68rem;
+    font-weight: 700;
+  }
+  .pill-dirty { background: rgba(251,113,133,0.22); color: var(--red); border: 1px solid rgba(251,113,133,0.5); }
+  .pill-clean { background: rgba(148,163,184,0.16); color: var(--muted); }
+  .pill-order { background: rgba(129,140,248,0.2); color: #c7d2fe; }
+  .pill-victim { background: rgba(251,191,36,0.22); color: var(--amber); }
+  .words-strip { display: flex; gap: 4px; flex-wrap: wrap; }
+  .word-cell {
+    flex: 1;
+    min-width: 44px;
+    background: #0b1120;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 4px 5px;
+    text-align: center;
+    font-family: 'Cascadia Code', Consolas, monospace;
+    font-size: 0.74rem;
+  }
+  .word-cell.trigger { border-color: rgba(192,132,252,0.6); color: #e9d5ff; }
+  .word-cell.current { background: rgba(56,189,248,0.25); border-color: var(--accent); color: #fff; font-weight: 700; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; max-height: 520px; overflow-y: auto; border-radius: 10px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
+  th, td { padding: 7px 9px; border-bottom: 1px solid #1e293b; text-align: center; }
+  th { background: #0f172a; color: var(--muted); position: sticky; top: 0; z-index: 2; font-size: 0.76rem; }
+  tr.current-row { background: rgba(56,189,248,0.15) !important; outline: 1px solid var(--accent); }
+  tr.future-row { opacity: 0.35; }
+  tr.cutoff-row td { border-bottom: 2px dashed var(--amber); }
+  td.left { text-align: left; }
+  .x-hit { color: var(--green); font-weight: 800; }
+  .x-miss { color: var(--red); font-weight: 800; }
+  .x-loc { color: var(--cyan); font-weight: 800; }
+  .x-wb { color: var(--amber); font-weight: 800; }
+  .x-mp { color: var(--purple); font-weight: 800; }
+
+  .banner {
+    padding: 11px 14px;
+    border-radius: 10px;
+    margin: 10px 0;
+    font-size: 0.88rem;
+    border: 1px solid;
+  }
+  .banner.info { background: rgba(56,189,248,0.1); border-color: rgba(56,189,248,0.4); color: #e0f2fe; }
+  .banner.good { background: rgba(52,211,153,0.12); border-color: rgba(52,211,153,0.45); color: #d1fae5; }
+  .banner.warn { background: rgba(251,191,36,0.12); border-color: rgba(251,191,36,0.45); color: #fef3c7; }
+  .banner.bad { background: rgba(251,113,133,0.12); border-color: rgba(251,113,133,0.45); color: #ffe4e6; }
+
+  /* Quiz Box */
+  .quiz-box {
+    background: rgba(129,140,248,0.08);
+    border: 1px solid rgba(129,140,248,0.4);
+    border-radius: 12px;
+    padding: 14px;
+    margin: 12px 0;
+  }
+  .quiz-checks { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0; }
+  .quiz-checks label {
+    display: flex; align-items: center; gap: 6px;
+    background: #0f172a; border: 1px solid var(--border);
+    padding: 6px 11px; border-radius: 8px; cursor: pointer; font-size: 0.84rem;
+  }
+  .quiz-checks input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
+
+  /* Study Plan */
+  .day-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 11px 14px;
+    border-radius: 10px;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    margin-bottom: 8px;
+    transition: opacity 0.15s;
+  }
+  .day-item.done { opacity: 0.58; border-color: rgba(52,211,153,0.4); }
+  .day-item input[type=checkbox] { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--green); cursor: pointer; }
+  .progress-track { height: 10px; background: #0f172a; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin: 8px 0 14px; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width 0.25s; }
+
+  .formula-box {
+    background: #0f172a;
+    border-left: 3px solid var(--accent);
+    padding: 10px 14px;
+    border-radius: 0 8px 8px 0;
+    font-family: 'Cascadia Code', Consolas, monospace;
+    font-size: 0.85rem;
+    margin: 8px 0;
+    overflow-x: auto;
+  }
+  .stat-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+  .stat-chip {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    min-width: 115px;
+  }
+  .stat-chip .k { font-size: 0.72rem; color: var(--muted); }
+  .stat-chip .v { font-size: 1.1rem; font-weight: 700; color: var(--text); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🧠 Hub de Estudos — Tópico 5: Hierarquia de Memória <span class="badge">ELC1079 • Prova 3</span></h1>
+  <div class="countdown" id="countdownBadge">📅 Meta: 08 de Dezembro</div>
+</header>
+
+<nav class="tabs" id="mainTabs">
+  <button class="active" data-tab="plan">📅 Plano até 08/12</button>
+  <button data-tab="cache">⚡ Simulador de Cache (Provas 23/24/26)</button>
+  <button data-tab="vm">🗺️ Memória Virtual &amp; TLB</button>
+  <button data-tab="calc">🧮 Calculadoras &amp; Gerador de Treino</button>
+  <button data-tab="cheatsheet">📌 Cola Rápida &amp; Pegadinhas</button>
+</nav>
+
+<main>
+<!-- ==================== TAB 1: PLANO DE ESTUDOS ==================== -->
+<section class="panel active" id="tab-plan">
+  <div class="grid-2">
+    <div class="card">
+      <h2>🎯 Roteiro de 13 Dias (25/11 → 08/12)</h2>
+      <p style="color:var(--muted); font-size:0.86rem; margin-bottom:8px;">
+        45 a 60 minutos por dia. Seu progresso fica salvo automaticamente neste navegador.
+      </p>
+      <div style="display:flex; justify-content:space-between; font-size:0.82rem; color:var(--muted);">
+        <span>Progresso geral</span>
+        <span id="planProgressText">0 / 10 etapas</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="planProgressBar" style="width:0%"></div></div>
+      <div id="planList"></div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>📊 Raio-X das 3 Provas 3 (Prof. Mateus)</h2>
+        <table>
+          <thead>
+            <tr><th>Prova</th><th>CPI</th><th>Simulação Cache</th><th>Bits Cache</th><th>Cálculo MV</th><th>TLB / MV</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>2023</strong></td><td>Q1 (2,0)</td><td>Q2 (5,0) — 4-way WB</td><td>—</td><td>Q3 (1,5)</td><td>Q4 (1,5) teoria</td></tr>
+            <tr><td><strong>2024</strong></td><td>Q1 (3,0)</td><td>Q2 (3,0) — 2-way WT FIFO</td><td>Q3 (1,0)</td><td>—</td><td>Q4+Q5 (3,0)</td></tr>
+            <tr><td><strong>2026</strong></td><td>—</td><td>Q1 (7,0) — 2-way vs 3-way WB</td><td>(embutido)</td><td>(embutido)</td><td>Q2 (3,0) TLB LRU</td></tr>
+          </tbody>
+        </table>
+        <div class="banner info" style="margin-top:12px;">
+          <strong>Estratégia vencedora:</strong> A <strong>Simulação de Cache</strong> sozinha vale entre <strong>3,0 e 7,0 pontos</strong>! Use a aba <strong>Simulador de Cache</strong> no <strong>Modo Treino (Quiz)</strong> até conseguir acertar 100% das linhas sem errar uma única coluna.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🚀 Atalhos Rápidos para Começar Agora</h2>
+        <div class="btn-row">
+          <button class="btn primary" onclick="jumpToCache('p2023')">Simular Prova 2023 Q2</button>
+          <button class="btn primary" onclick="jumpToCache('p2024')">Simular Prova 2024 Q2</button>
+          <button class="btn primary" onclick="jumpToCache('p2026a')">Simular Prova 2026 Q1-A</button>
+          <button class="btn primary" onclick="jumpToCache('p2026b')">Simular Prova 2026 Q1-B</button>
+          <button class="btn green" onclick="switchTab('vm')">Treinar TLB (2026 Q2 &amp; 2024 Q4/5)</button>
+          <button class="btn amber" onclick="switchTab('calc')">Treinar CPI &amp; Bits</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== TAB 2: SIMULADOR DE CACHE ==================== -->
+<section class="panel" id="tab-cache">
+  <div class="card">
+    <h2>⚡ Simulador Visual de Cache — Provas 2023, 2024 e 2026</h2>
+    <div class="btn-row" id="cachePresetBtns">
+      <button class="btn active-preset" data-preset="p2023">Prova 2023 Q2 (4-way • 64p • 4p/b • LRU • WB)</button>
+      <button class="btn" data-preset="p2024">Prova 2024 Q2 (2-way • 16p • 2p/b • FIFO • WT)</button>
+      <button class="btn" data-preset="p2026a">Prova 2026 Q1-A (2-way • 16p • 4p/b • LRU • WB)</button>
+      <button class="btn" data-preset="p2026b">Prova 2026 Q1-B (3-way • 30p • 2p/b • LRU • WB)</button>
+      <button class="btn" data-preset="custom">⚙️ Personalizar</button>
+    </div>
+
+    <div id="customCachePanel" style="display:none; background:#0f172a; border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">
+      <div class="btn-row">
+        <label class="field">Capacidade (palavras)<input type="number" id="cWords" value="16" min="2" style="width:95px"></label>
+        <label class="field">Associatividade (way)<input type="number" id="cAssoc" value="2" min="1" style="width:85px"></label>
+        <label class="field">Palavras/Bloco<select id="cBlock"><option value="1">1</option><option value="2" selected>2</option><option value="4">4</option></select></label>
+        <label class="field">Substituição<select id="cRepl"><option value="LRU">LRU</option><option value="FIFO">FIFO</option></select></label>
+        <label class="field">Escrita<select id="cWrite"><option value="WB">Write-Back</option><option value="WT">Write-Through</option></select></label>
+        <label class="field">Formato End.<select id="cHex"><option value="dec">Decimal</option><option value="hex">Hexadecimal</option></select></label>
+      </div>
+      <label class="field" style="margin-bottom:8px;">
+        Sequência de acessos (ex.: <span class="mono">W 8, R 4, R 24</span> ou <span class="mono">R 0x1000, W 0x1008</span>)
+        <input type="text" id="cSeq" value="W 16, R 4, R 80, W 24, R 132, R 28" style="width:100%">
+      </label>
+      <button class="btn primary" onclick="applyCustomCache()">Aplicar Configuração</button>
+    </div>
+
+    <div class="btn-row" style="justify-content:space-between;">
+      <div class="btn-row" style="margin:0;">
+        <button class="btn" onclick="cacheStep(0)">⏮ Início</button>
+        <button class="btn" onclick="cacheStep(cacheCur - 1)">◀ Anterior</button>
+        <button class="btn primary" onclick="cacheStep(cacheCur + 1)">▶ Próximo Acesso</button>
+        <button class="btn" onclick="cacheStep(cacheSim.steps.length)">⏭ Final</button>
+        <span id="cacheStepLabel" class="mono" style="margin-left:8px; color:var(--accent); font-weight:700;">Passo 0 / 0</span>
+      </div>
+      <div class="btn-row" style="margin:0;">
+        <label style="display:flex; align-items:center; gap:6px; font-size:0.84rem; cursor:pointer; background:rgba(129,140,248,0.14); border:1px solid rgba(129,140,248,0.45); padding:6px 11px; border-radius:8px;">
+          <input type="checkbox" id="cacheQuizMode" onchange="renderCache()" style="accent-color:var(--accent2)">
+          🎯 <strong>Modo Treino (Quiz)</strong> — tente responder antes de revelar!
+        </label>
+      </div>
+    </div>
+
+    <div id="cacheSpecSummary" class="stat-row"></div>
+    <div id="cacheBitAnatomy"></div>
+    <div id="cacheQuizArea"></div>
+    <div id="cacheExplanation"></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>🧱 Estado Atual dos Conjuntos da Cache</h2>
+      <p style="font-size:0.78rem; color:var(--muted); margin-bottom:10px;">
+        Borda <span style="color:var(--purple); font-weight:700;">roxa</span> = palavra que trouxe o bloco (causou o miss).
+        Destaque <span style="color:var(--accent); font-weight:700;">azul</span> = palavra acessada agora.
+        Tag <span style="color:var(--amber); font-weight:700;">#1 sai</span> = próxima vítima (<span id="cachePolicyTag">LRU</span>).
+      </p>
+      <div id="cacheVisualSets" class="cache-grid"></div>
+    </div>
+
+    <div class="card">
+      <h2>📋 Tabela de Resposta (Formato da Prova)</h2>
+      <div class="table-wrap">
+        <table id="cacheTable"></table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== TAB 3: MEMÓRIA VIRTUAL & TLB ==================== -->
+<section class="panel" id="tab-vm">
+  <div class="card">
+    <h2>🗺️ Simulador de Memória Virtual &amp; TLB</h2>
+    <div class="btn-row">
+      <button class="btn active-preset" id="vmBtn2026" onclick="selectVMMode('2026')">Prova 2026 Q2 (TLB 4 entradas LRU + 10 acessos Hexa)</button>
+      <button class="btn" id="vmBtn2024" onclick="selectVMMode('2024')">Prova 2024 Q4 &amp; Q5 (RAM + Disco + TLB + Acessos 8,0,6,2,4)</button>
+    </div>
+
+    <!-- 2026 Q2 -->
+    <div id="vmPanel2026">
+      <div class="btn-row" style="justify-content:space-between;">
+        <div class="btn-row" style="margin:0;">
+          <button class="btn" onclick="vmStep(0)">⏮ Início</button>
+          <button class="btn" onclick="vmStep(vmCur - 1)">◀ Anterior</button>
+          <button class="btn primary" onclick="vmStep(vmCur + 1)">▶ Próximo Acesso</button>
+          <button class="btn" onclick="vmStep(10)">⏭ Final</button>
+          <span id="vmStepLabel" class="mono" style="margin-left:8px; color:var(--accent); font-weight:700;">Passo 0 / 10</span>
+        </div>
+        <div class="btn-row" style="margin:0;">
+          <label style="font-size:0.82rem; color:var(--muted);">Política TLB:
+            <select id="vmPolicy2026" onchange="buildVM2026(); renderVM2026();">
+              <option value="LRU">LRU Verdadeiro (exato conforme enunciado)</option>
+              <option value="FIFO">FIFO (como ficou no rascunho escaneado 2026)</option>
+            </select>
+          </label>
+          <label style="display:flex; align-items:center; gap:6px; font-size:0.84rem; cursor:pointer; background:rgba(129,140,248,0.14); border:1px solid rgba(129,140,248,0.45); padding:6px 11px; border-radius:8px;">
+            <input type="checkbox" id="vmQuizMode" onchange="renderVM2026()"> 🎯 Modo Quiz
+          </label>
+        </div>
+      </div>
+
+      <div id="vmBitSplit2026"></div>
+      <div id="vmQuizArea2026"></div>
+      <div id="vmExplain2026"></div>
+
+      <div class="grid-2" style="margin-top:12px;">
+        <div>
+          <h3>⚡ TLB (4 entradas — Totalmente Associativa)</h3>
+          <table id="vmTlbTable2026" style="margin-bottom:14px;"></table>
+          <h3>📖 Tabela de Páginas do Processo (na RAM)</h3>
+          <div class="table-wrap" style="max-height:260px;">
+            <table id="vmPtTable2026"></table>
+          </div>
+        </div>
+        <div>
+          <h3>📋 Tabela de Resposta (Prova 2026 Q2)</h3>
+          <table id="vmOutTable2026"></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2024 Q4/Q5 -->
+    <div id="vmPanel2024" style="display:none;">
+      <div class="banner info">
+        <strong>Prova 2024 Q4 &amp; Q5:</strong> A partir da Tabela de Páginas abaixo, clique em cada acesso da sequência <span class="mono">8, 0, 6, 2, 4</span> para ver exatamente o que acontece na TLB, na RAM (Tabela de Páginas vs Dados) e no Disco!
+      </div>
+      <div class="btn-row" id="vm2024Btns"></div>
+      <div id="vm2024Explain"></div>
+      <div class="grid-3" style="margin-top:12px;">
+        <div class="card" style="margin:0;">
+          <h3>Tabela de Páginas</h3>
+          <table id="vm2024PT"></table>
+        </div>
+        <div class="card" style="margin:0;">
+          <h3>TLB (fixa da Q4)</h3>
+          <table id="vm2024TLB"></table>
+          <h3 style="margin-top:14px;">Disco (Válido = 0)</h3>
+          <div id="vm2024Disk" class="btn-row" style="margin-top:6px;"></div>
+        </div>
+        <div class="card" style="margin:0;">
+          <h3>RAM (Molduras 0..9)</h3>
+          <table id="vm2024RAM"></table>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px; background:#0f172a;">
+        <h3>✅ Gabarito Comentado da Q5 (Atenção aos 0,1 pts perdidos na foto!)</h3>
+        <ul style="padding-left:20px; font-size:0.86rem; line-height:1.7;">
+          <li><strong>a) Hits na TLB:</strong> <span class="x-hit">6 e 4</span> (estão na TLB `{4, 6, 9}`).</li>
+          <li><strong>b) Page faults:</strong> <span class="x-miss">0</span> (única página acessada com <code>Válido = 0</code>).</li>
+          <li><strong>c) Acessos na RAM para acessar a Tabela de Páginas:</strong> <span class="x-wb">8, 0 e 2</span> (todos os que deram <strong>TLB Miss</strong> precisam ler a Tabela de Páginas na RAM!).</li>
+          <li><strong>d) Acessos à RAM para acessar os DADOS das páginas:</strong> <span class="x-loc">8, 6, 2, 4</span> (e <strong>0</strong> após o SO trazê-la do disco para a RAM). <em>Lembre: mesmo em TLB Hit (6 e 4), a TLB só dá a tradução — o dado continua na RAM!</em></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== TAB 4: CALCULADORAS & GERADOR ==================== -->
+<section class="panel" id="tab-calc">
+  <div class="grid-2">
+    <!-- CPI Calculator -->
+    <div class="card">
+      <h2>🧮 1. Calculadora de CPI com Cache (Provas 2023 Q1 &amp; 2024 Q1)</h2>
+      <div class="btn-row">
+        <button class="btn" onclick="loadCPIPreset('2023')">Prova 2023 Q1</button>
+        <button class="btn" onclick="loadCPIPreset('2024')">Prova 2024 Q1</button>
+        <button class="btn" onclick="loadCPIPreset('slide43')">Slide 43 (Sem pol.)</button>
+        <button class="btn" onclick="loadCPIPreset('wb')">Exemplo Write-Back (α)</button>
+        <button class="btn amber" onclick="genRandomCPI()">🎲 Gerar Questão Aleatória</button>
+      </div>
+      <div class="btn-row">
+        <label class="field">CPI base<input type="number" step="0.1" id="cpiBase" value="1.8" style="width:85px" oninput="calcCPI()"></label>
+        <label class="field">Hit L1-I (%)<input type="number" step="0.1" id="cpiHitI" value="92" style="width:90px" oninput="calcCPI()"></label>
+        <label class="field">Hit L1-D (%)<input type="number" step="0.1" id="cpiHitD" value="97" style="width:90px" oninput="calcCPI()"></label>
+        <label class="field">% Mem (LW+SW)<input type="number" step="0.1" id="cpiMem" value="40" style="width:105px" oninput="calcCPI()"></label>
+        <label class="field">% de Mem que é SW<input type="number" step="1" id="cpiSwRatio" value="50" style="width:125px" oninput="calcCPI()"></label>
+        <label class="field">Penalidade (ciclos)<input type="number" step="1" id="cpiPen" value="130" style="width:115px" oninput="calcCPI()"></label>
+        <label class="field">Política<select id="cpiPol" onchange="calcCPI()">
+          <option value="WT">Write-Through</option>
+          <option value="WB_ALPHA">Write-Back (bit modified α)</option>
+          <option value="NONE">Sem política (só misses)</option>
+        </select></label>
+        <label class="field">α dirty (%)<input type="number" step="5" id="cpiAlpha" value="50" style="width:85px" oninput="calcCPI()"></label>
+      </div>
+      <div id="cpiQuizPrompt"></div>
+      <div id="cpiOutput"></div>
+    </div>
+
+    <!-- Cache Bit Sizing -->
+    <div class="card">
+      <h2>📐 2. Bits de Endereço da Cache (Prova 2024 Q3)</h2>
+      <div class="btn-row">
+        <button class="btn" onclick="loadBitsPreset(32768,1,1,32)">2024 Q3a (32768p MD 1p/b)</button>
+        <button class="btn" onclick="loadBitsPreset(32768,4,4,32)">2024 Q3b (32768p 4-way 4p/b)</button>
+        <button class="btn" onclick="loadBitsPreset(4096,1,4,32)">Slide 33 (16KB MD 4p/b)</button>
+        <button class="btn amber" onclick="genRandomCacheBits()">🎲 Treino Aleatório</button>
+      </div>
+      <div class="btn-row">
+        <label class="field">End. (bits)<input type="number" id="cbAddr" value="32" style="width:80px" oninput="calcCacheBits()"></label>
+        <label class="field">Capacidade (palavras)<input type="number" id="cbWords" value="32768" style="width:125px" oninput="calcCacheBits()"></label>
+        <label class="field">Associatividade<input type="number" id="cbAssoc" value="4" style="width:95px" oninput="calcCacheBits()"></label>
+        <label class="field">Palavras/Bloco<input type="number" id="cbBlock" value="4" style="width:100px" oninput="calcCacheBits()"></label>
+      </div>
+      <div id="cbQuizPrompt"></div>
+      <div id="cbOutput"></div>
+    </div>
+  </div>
+
+  <!-- Virtual Memory Sizing -->
+  <div class="card">
+    <h2>💾 3. Calculadora de Memória Virtual (Prova 2023 Q3 &amp; Slides 74 / 82)</h2>
+    <div class="btn-row">
+      <button class="btn" onclick="loadVMBitsPreset(128, 16, 128, 64)">Prova 2023 Q3 (128b, pág 16KB, 128GB tot / 64GB RAM)</button>
+      <button class="btn" onclick="loadVMBitsPreset(64, 64, 8, 4)">Slide 82 (64b, pág 64KB, 8GB tot / 4GB RAM)</button>
+      <button class="btn amber" onclick="genRandomVMBits()">🎲 Gerar Questão Aleatória de MV</button>
+    </div>
+    <div class="btn-row">
+      <label class="field">End. Virtual (bits)<input type="number" id="vmBAddr" value="128" style="width:110px" oninput="calcVMBits()"></label>
+      <label class="field">Tamanho Página (KB)<input type="number" id="vmBPageKB" value="16" style="width:130px" oninput="calcVMBits()"></label>
+      <label class="field">Memória Total (GB)<input type="number" id="vmBTotGB" value="128" style="width:125px" oninput="calcVMBits()"></label>
+      <label class="field">Memória Física/RAM (GB)<input type="number" id="vmBRamGB" value="64" style="width:145px" oninput="calcVMBits()"></label>
+    </div>
+    <div id="vmBQuizPrompt"></div>
+    <div id="vmBOutput"></div>
+  </div>
+</section>
+
+<!-- ==================== TAB 5: COLA RÁPIDA & PEGADINHAS ==================== -->
+<section class="panel" id="tab-cheatsheet">
+  <div class="grid-2">
+    <div class="card">
+      <h2>📌 Cola Rápida das Fórmulas</h2>
+      <h3>1. Cache — Divisão do Endereço (32 bits MIPS)</h3>
+      <div class="formula-box">
+        Byte Offset = 2 bits (sempre desprezados para palavras)<br>
+        MUX (palavra no bloco) = log2(palavras_por_bloco)<br>
+        Nº Blocos = Capacidade_palavras / palavras_por_bloco<br>
+        Nº Conjuntos = Nº Blocos / Associatividade<br>
+        Índice = ceil(log2(Nº Conjuntos))<br>
+        TAG = 32 - 2 - MUX - Índice = 30 - MUX - Índice
+      </div>
+
+      <h3>2. CPI do Sistema com Cache</h3>
+      <div class="formula-box">
+        CPI_sistema = CPI_base + CPI_$I + CPI_$D<br>
+        CPI_$I = 1 × TaxaMiss_$I × Penalidade<br>
+        [Write-Through] CPI_$D = (f_mem × TaxaMiss_$D × Pen) + (f_SW × Pen)<br>
+        [Write-Back α]  CPI_$D = (f_mem × TaxaMiss_$D × Pen) × (1 + α)
+      </div>
+
+      <h3>3. Memória Virtual — Potências de 2</h3>
+      <div class="formula-box">
+        1 KB = 2^10 | 1 MB = 2^20 | 1 GB = 2^30 | 1 TB = 2^40<br>
+        Bits Deslocamento = log2(Tamanho_Página_em_bytes)<br>
+        Total Páginas Sistema = Mem_Total / Tam_Página → Bits = log2(...)<br>
+        Máx Páginas na RAM    = Mem_Física / Tam_Página → Bits = log2(...)<br>
+        Hexa (pág 256B = 8b): 0x[NPV][Offset] → ex: 0x0245 ⇒ NPV=0x02, Off=0x45
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>⚠️ Top 7 Pegadinhas Reais das Provas 2023, 2024 e 2026</h2>
+      <div class="banner warn"><strong>1. Taxa de HIT vs Taxa de MISS no CPI!</strong><br>A prova dá <em>"92% de hits"</em> e <em>"97% de hits"</em>. Na fórmula entra <strong>Taxa de MISS</strong> (<code>0,08</code> e <code>0,03</code>)!</div>
+      <div class="banner warn"><strong>2. Write-Through soma + f_SW × Penalidade!</strong><br>TODO Store escreve na MP (tanto Hit quanto Miss). Se a prova disser só "40% acessos à memória" sem separar LW/SW (2023 Q1), assuma 50%/50% (<code>f_SW = 0,20</code>) e escreva a hipótese!</div>
+      <div class="banner warn"><strong>3. FIFO NÃO atualiza ordem no HIT! (Prova 2024 Q2 #14–#17)</strong><br>Na 2024 Q2, o bloco <code>[128,132]</code> deu 2 HITs seguidos e mesmo assim foi expulso no acesso seguinte porque entrou antes do <code>[32,36]</code>! Só LRU renova no HIT.</div>
+      <div class="banner warn"><strong>4. Miss de Escrita TAMBÉM faz Leitura na M.P.!</strong><br>No modelo do professor (<em>write-allocate</em>), um <code>E/W</code> que dá MISS primeiro <strong>lê o bloco da MP</strong> para a cache (marca <code>M.P. Leitura</code>). Se for WT, marca também <code>M.P. Escrita</code>. Se for WB, só marca <code>M.P. Escrita</code> quando expulsar bloco com <code>M=1</code>!</div>
+      <div class="banner warn"><strong>5. Tag em 2024 Q3 é 30 - Índice - MUX!</strong><br>Não confunda com o rascunho escaneado onde ficou 0 e 2: para 32 bits menos 2 de offset (30 bits), 32768 palavras MD tem <code>Tag = 15</code> e 4-way 4p/b tem <code>Tag = 17</code>.</div>
+      <div class="banner warn"><strong>6. TLB Hit AINDA acessa a RAM para buscar o DADO! (Prova 2024 Q5)</strong><br>TLB Hit evita acessar a RAM para a <em>Tabela de Páginas</em>, mas o dado da página está na RAM! Já TLB Miss acessa a RAM para a Tabela de Páginas (e, se V=1, de novo para o dado).</div>
+      <div class="banner warn"><strong>7. Na TLB com LRU (Prova 2026 Q2), HIT renova a entrada!</strong><br>Sempre mova a página que deu TLB Hit para o final da fila (MRU) para não simular FIFO por engano.</div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+// ==================== NAVIGATION & COUNTDOWN ====================
+function switchTab(id) {
+  document.querySelectorAll('#mainTabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+  document.querySelectorAll('section.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + id));
+}
+document.querySelectorAll('#mainTabs button').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+(function updateCountdown() {
+  const now = new Date();
+  const exam = new Date(2026, 11, 8, 23, 59, 59); // Dec 8, 2026
+  const diff = Math.ceil((exam - now) / (1000 * 60 * 60 * 24));
+  const el = document.getElementById('countdownBadge');
+  if (diff > 0) el.textContent = `📅 Faltam ${diff} dias para a Prova 3 (08/12)`;
+  else if (diff === 0) el.textContent = `🔥 Hoje é o dia da Prova 3 (08/12)!`;
+  else el.textContent = `📅 Meta: 08 de Dezembro`;
+})();
+
+// ==================== TAB 1: STUDY PLAN ====================
+const PLAN_ITEMS = [
+  { id: 'd1', days: 'Dia 1 (25/11)', title: 'Dominar Anatomia de Endereço & Pirâmide (Resumo 05 Blocos 1–2)', desc: 'Leia resumos/05_hierarquia_memoria_cache_e_mv.md (Blocos 1 e 2) e faça 5 rodadas na Calculadora de Bits da Cache.' },
+  { id: 'd2', days: 'Dia 2 (26/11)', title: 'Dominar CPI com Cache (Write-Through & Write-Back)', desc: 'Resolva na mão Prova 2023 Q1 e Prova 2024 Q1. Gere 4 questões aleatórias de CPI na aba Calculadoras e acerte sem olhar a fórmula.' },
+  { id: 'd3', days: 'Dia 3 (27/11)', title: 'Simulação de Cache — Prova 2023 Q2 (4-way, LRU, WB)', desc: 'Rode a Prova 2023 Q2 passo a passo no Simulador observando blocos de 16B e Hit por Localidade Espacial.' },
+  { id: 'd4', days: 'Dia 4 (28/11)', title: 'Treino no Papel — Prova 2023 Q2 em Modo Quiz', desc: 'Ative o 🎯 Modo Treino (Quiz) na Prova 2023 Q2 e faça os 19 acessos no papel conferindo linha a linha.' },
+  { id: 'd5', days: 'Dia 5–6 (29–30/11)', title: 'Simulação de Cache — Prova 2024 Q2 (2-way, FIFO, WT)', desc: 'Foque na pegadinha FIFO (#14–#17) e no Write-Through (toda escrita marca M.P. Escrita). Faça no papel até zerar erros!' },
+  { id: 'd6', days: 'Dia 7–8 (01–02/12)', title: 'O Chefão — Prova 2026 Q1 (2-way vs 3-way 30p em Hexa)', desc: 'Pratique o atalho hexa (último dígito = MUX, penúltimo = conjunto) e domine os Write-Backs com bit dirty nas duas caches.' },
+  { id: 'd7', days: 'Dia 9 (03/12)', title: 'Cálculos de Memória Virtual & Teoria (Prova 2023 Q3 e Q4)', desc: 'Decore as potências 2^10..2^40, faça Prova 2023 Q3 em < 3 min e escreva de cabeça os 5 passos do Page Fault.' },
+  { id: 'd8', days: 'Dia 10 (04/12)', title: 'Simulação de TLB + Tabela de Páginas (2024 Q4/Q5 e 2026 Q2)', desc: 'Use a aba Memória Virtual & TLB no Modo Quiz. Entenda a diferença entre acesso à RAM para Tabela vs para Dados!' },
+  { id: 'd9', days: 'Dia 11–12 (05–06/12)', title: 'Simulado Cronometrado das 3 Provas Completas', desc: 'Imprima ou copie os enunciados em branco e resolva: 2023 (60 min), 2024 (60 min) e 2026 (75 min) sem consulta.' },
+  { id: 'd10', days: 'Dia 13 (07/12)', title: 'Revisão Leve: Cola Rápida + Top 7 Pegadinhas', desc: 'Releia a aba Cola Rápida, refaça apenas as questões onde errou algum X nos simulados e descanse bem!' }
+];
+
+function renderPlan() {
+  const saved = JSON.parse(localStorage.getItem('t5_plan_v1') || '{}');
+  const list = document.getElementById('planList');
+  list.innerHTML = '';
+  let doneCount = 0;
+  PLAN_ITEMS.forEach(item => {
+    const checked = !!saved[item.id];
+    if (checked) doneCount++;
+    const div = document.createElement('div');
+    div.className = 'day-item' + (checked ? ' done' : '');
+    div.innerHTML = `
+      <input type="checkbox" ${checked ? 'checked' : ''} data-id="${item.id}">
+      <div>
+        <div style="font-size:0.76rem; color:var(--accent); font-weight:700;">${item.days}</div>
+        <div style="font-weight:600; font-size:0.9rem;">${item.title}</div>
+        <div style="font-size:0.8rem; color:var(--muted);">${item.desc}</div>
+      </div>`;
+    div.querySelector('input').addEventListener('change', (e) => {
+      saved[item.id] = e.target.checked;
+      localStorage.setItem('t5_plan_v1', JSON.stringify(saved));
+      renderPlan();
+    });
+    list.appendChild(div);
+  });
+  document.getElementById('planProgressText').textContent = `${doneCount} / ${PLAN_ITEMS.length} etapas (${Math.round(doneCount / PLAN_ITEMS.length * 100)}%)`;
+  document.getElementById('planProgressBar').style.width = `${(doneCount / PLAN_ITEMS.length) * 100}%`;
+}
+renderPlan();
+
+function jumpToCache(preset) {
+  switchTab('cache');
+  selectCachePreset(preset);
+}
+
+// ==================== TAB 2: CACHE SIMULATOR ====================
+const CACHE_PRESETS = {
+  p2023: {
+    name: 'Prova 2023 Q2 (4-way, 64 pal, 4 pal/bloco, LRU, WB)',
+    words: 64, assoc: 4, block: 4, repl: 'LRU', write: 'WB', hex: false, showWBCol: false, cutoff: 0,
+    accesses: [
+      ['W',8],['R',4],['R',24],['W',124],['R',132],['R',52],['W',88],['R',68],['W',32],
+      ['R',48],['R',136],['R',28],['R',56],['W',36],['W',132],['R',68],['W',32],['R',48],['R',136]
+    ]
+  },
+  p2024: {
+    name: 'Prova 2024 Q2 (2-way, 16 pal, 2 pal/bloco, FIFO, WT)',
+    words: 16, assoc: 2, block: 2, repl: 'FIFO', write: 'WT', hex: false, showWBCol: false, cutoff: 0,
+    accesses: [
+      ['W',16],['R',4],['R',80],['W',24],['R',132],['R',28],['W',88],['R',92],['W',32],
+      ['R',220],['R',120],['R',28],['R',56],['W',128],['W',132],['R',68],['W',32],['R',224],['R',136]
+    ]
+  },
+  p2026a: {
+    name: 'Prova 2026 Q1-A (2-way, 16 pal, 4 pal/bloco, LRU, WB)',
+    words: 16, assoc: 2, block: 4, repl: 'LRU', write: 'WB', hex: true, showWBCol: true, cutoff: 15,
+    accesses: [
+      ['R',0x1000],['R',0x1004],['W',0x1008],['R',0x100C],['R',0x1010],['R',0x1000],['W',0x1004],
+      ['R',0x2000],['R',0x2004],['W',0x2008],['R',0x1008],['R',0x100C],['R',0x3000],['W',0x3004],['R',0x3008],
+      ['R',0x1000],['W',0x1004],['R',0x4000],['R',0x4004],['R',0x1008],['W',0x5000],['R',0x5004],
+      ['R',0x5008],['W',0x500C],['R',0x5010],['R',0x1000],['R',0x1004],['W',0x2000],['R',0x2004],['R',0x1008]
+    ]
+  },
+  p2026b: {
+    name: 'Prova 2026 Q1-B (3-way, 30 pal, 2 pal/bloco, LRU, WB)',
+    words: 30, assoc: 3, block: 2, repl: 'LRU', write: 'WB', hex: true, showWBCol: true, cutoff: 15, useBitIndex: true,
+    accesses: [
+      ['R',0x1000],['R',0x1004],['W',0x1008],['R',0x100C],['R',0x1010],['R',0x1000],['W',0x1004],
+      ['R',0x2000],['R',0x2004],['W',0x2008],['R',0x1008],['R',0x100C],['R',0x3000],['W',0x3004],['R',0x3008],
+      ['R',0x1000],['W',0x1004],['R',0x4000],['R',0x4004],['R',0x1008],['W',0x5000],['R',0x5004],
+      ['R',0x5008],['W',0x500C],['R',0x5010],['R',0x1000],['R',0x1004],['W',0x2000],['R',0x2004],['R',0x1008]
+    ]
+  }
+};
+
+let cacheCfg = CACHE_PRESETS.p2023;
+let cacheSim = null;
+let cacheCur = 0;
+let quizRevealed = false;
+
+function fmtAddr(val, hex) {
+  return hex ? '0x' + val.toString(16).toUpperCase().padStart(8, '0') : String(val);
+}
+function fmtShortAddr(val, hex) {
+  return hex ? '0x' + val.toString(16).toUpperCase() : String(val);
+}
+
+function runCacheSimulation(cfg) {
+  const numBlocks = Math.floor(cfg.words / cfg.block);
+  const numSets = Math.max(1, Math.floor(numBlocks / cfg.assoc));
+  const muxBits = Math.round(Math.log2(cfg.block));
+  const idxBits = numSets === 1 ? 0 : Math.ceil(Math.log2(numSets));
+  const tagBits = Math.max(1, 32 - 2 - muxBits - idxBits);
+  const blockBytes = cfg.block * 4;
+
+  // Deep-clone helper for snapshots
+  let sets = Array.from({ length: numSets }, () => []);
+  const snapshots = [JSON.parse(JSON.stringify(sets))];
+  const steps = [];
+
+  cfg.accesses.forEach(([op, addr], i) => {
+    const wordAddr = Math.floor(addr / 4);
+    const blockNum = Math.floor(wordAddr / cfg.block);
+    const mux = wordAddr % cfg.block;
+    let setIdx;
+    if (numSets === 1) setIdx = 0;
+    else if (cfg.useBitIndex || (numSets & (numSets - 1)) === 0) setIdx = blockNum & ((1 << idxBits) - 1);
+    else setIdx = blockNum % numSets;
+    if (setIdx >= numSets) setIdx = blockNum % numSets;
+
+    const tag = (addr >>> (2 + muxBits + idxBits));
+    const blockBase = blockNum * blockBytes;
+    const blockWords = Array.from({ length: cfg.block }, (_, k) => blockBase + k * 4);
+
+    const s = sets[setIdx];
+    const foundIdx = s.findIndex(e => e.blockNum === blockNum);
+
+    let miss = false, hit = false, locEsp = false, wb = false, mpl = false, mpe = false;
+    let explain = '';
+    let evicted = null;
+    let activeWayBlockNum = blockNum;
+
+    if (foundIdx !== -1) {
+      hit = true;
+      const entry = s[foundIdx];
+      locEsp = (addr !== entry.triggerAddr);
+      if (cfg.repl === 'LRU') {
+        s.splice(foundIdx, 1);
+        s.push(entry);
+      }
+      if (op === 'W') {
+        if (cfg.write === 'WT') {
+          mpe = true;
+          explain = `HIT no Conjunto ${setIdx} (bloco ${fmtShortAddr(blockBase, cfg.hex)}). Escrita Write-Through → grava na cache E na Memória Principal (M.P. Escrita = X).`;
+        } else {
+          entry.dirty = true;
+          explain = `HIT no Conjunto ${setIdx} (bloco ${fmtShortAddr(blockBase, cfg.hex)}). Escrita Write-Back → marca bit Modified = 1 (sem ir à MP agora).`;
+        }
+      } else {
+        explain = `HIT no Conjunto ${setIdx} (bloco ${fmtShortAddr(blockBase, cfg.hex)}).`;
+      }
+      if (locEsp) {
+        explain += ` Como ${fmtShortAddr(addr, cfg.hex)} não foi a palavra original (${fmtShortAddr(entry.triggerAddr, cfg.hex)}) que trouxe o bloco, marca Hit por Localidade Espacial!`;
+      } else {
+        explain += ` Mesma palavra (${fmtShortAddr(addr, cfg.hex)}) que gerou o miss original → Localidade Temporal (não marca Loc. Esp.).`;
+      }
+    } else {
+      miss = true;
+      mpl = true;
+      if (op === 'W' && cfg.write === 'WT') mpe = true;
+      if (s.length >= cfg.assoc) {
+        evicted = s.shift();
+        if (cfg.write === 'WB' && evicted.dirty) {
+          wb = true;
+          mpe = true;
+        }
+      }
+      s.push({
+        blockNum,
+        blockBase,
+        tag,
+        words: blockWords,
+        dirty: (op === 'W' && cfg.write === 'WB'),
+        triggerAddr: addr
+      });
+      explain = `MISS no Conjunto ${setIdx}! Busca o bloco [${blockWords.map(w => fmtShortAddr(w, cfg.hex)).join(', ')}] da Memória Principal (M.P. Leitura = X).`;
+      if (evicted) {
+        explain += ` Conjunto estava cheio → política ${cfg.repl} expulsa bloco ${fmtShortAddr(evicted.blockBase, cfg.hex)}`;
+        if (wb) explain += ` que estava com Modified=1 🔥 → WRITE-BACK + M.P. Escrita = X!`;
+        else explain += ` (${cfg.write === 'WB' ? 'limpo, M=0 → sem Write-Back' : 'Write-Through'}).`;
+      }
+      if (op === 'W' && cfg.write === 'WT') explain += ` Escrita Write-Through → também escreve na MP (M.P. Escrita = X).`;
+      if (op === 'W' && cfg.write === 'WB') explain += ` Escrita Write-Back → seta bit Modified = 1 no novo bloco.`;
+    }
+
+    steps.push({
+      step: i + 1, op, addr, blockNum, blockBase, blockWords, setIdx, mux, tag,
+      miss, hit, locEsp, wb, mpl, mpe, explain, evicted, activeWayBlockNum
+    });
+    snapshots.push(JSON.parse(JSON.stringify(sets)));
+  });
+
+  return { numBlocks, numSets, muxBits, idxBits, tagBits, blockBytes, steps, snapshots };
+}
+
+function selectCachePreset(key) {
+  document.querySelectorAll('#cachePresetBtns button').forEach(b => b.classList.toggle('active-preset', b.dataset.preset === key));
+  document.getElementById('customCachePanel').style.display = key === 'custom' ? 'block' : 'none';
+  if (key !== 'custom') {
+    cacheCfg = CACHE_PRESETS[key];
+    cacheSim = runCacheSimulation(cacheCfg);
+    cacheCur = 0;
+    quizRevealed = false;
+    renderCache();
+  }
+}
+document.querySelectorAll('#cachePresetBtns button').forEach(b => b.addEventListener('click', () => selectCachePreset(b.dataset.preset)));
+
+function applyCustomCache() {
+  const words = parseInt(document.getElementById('cWords').value, 10) || 16;
+  const assoc = parseInt(document.getElementById('cAssoc').value, 10) || 2;
+  const block = parseInt(document.getElementById('cBlock').value, 10) || 2;
+  const repl = document.getElementById('cRepl').value;
+  const write = document.getElementById('cWrite').value;
+  const hex = document.getElementById('cHex').value === 'hex';
+  const raw = document.getElementById('cSeq').value.split(',').map(x => x.trim()).filter(Boolean);
+  const accesses = [];
+  raw.forEach(tok => {
+    const parts = tok.split(/\s+/);
+    let op = 'R', numStr = parts[0];
+    if (parts.length >= 2) { op = parts[0].toUpperCase().startsWith('W') || parts[0].toUpperCase().startsWith('E') ? 'W' : 'R'; numStr = parts[1]; }
+    const val = numStr.toLowerCase().startsWith('0x') ? parseInt(numStr, 16) : parseInt(numStr, 10);
+    if (!isNaN(val)) accesses.push([op, val]);
+  });
+  if (!accesses.length) return alert('Insira pelo menos um acesso válido!');
+  cacheCfg = { name: 'Cache Personalizada', words, assoc, block, repl, write, hex, showWBCol: write === 'WB', cutoff: 0, accesses };
+  cacheSim = runCacheSimulation(cacheCfg);
+  cacheCur = 0;
+  quizRevealed = false;
+  renderCache();
+}
+
+function cacheStep(n) {
+  cacheCur = Math.max(0, Math.min(cacheSim.steps.length, n));
+  quizRevealed = false;
+  renderCache();
+}
+
+function renderCache() {
+  const quizMode = document.getElementById('cacheQuizMode').checked;
+  const total = cacheSim.steps.length;
+  document.getElementById('cacheStepLabel').textContent = `Passo ${cacheCur} / ${total}`;
+  document.getElementById('cachePolicyTag').textContent = cacheCfg.repl;
+
+  // Spec summary chips
+  document.getElementById('cacheSpecSummary').innerHTML = `
+    <div class="stat-chip"><div class="k">Capacidade</div><div class="v">${cacheCfg.words} palavras</div></div>
+    <div class="stat-chip"><div class="k">Bloco</div><div class="v">${cacheCfg.block} pal (${cacheSim.blockBytes}B)</div></div>
+    <div class="stat-chip"><div class="k">Blocos / Conjuntos</div><div class="v">${cacheSim.numBlocks} bl / ${cacheSim.numSets} conj</div></div>
+    <div class="stat-chip"><div class="k">Associatividade</div><div class="v">${cacheCfg.assoc}-way</div></div>
+    <div class="stat-chip"><div class="k">Substituição / Escrita</div><div class="v">${cacheCfg.repl} • ${cacheCfg.write === 'WB' ? 'Write-Back' : 'Write-Through'}</div></div>
+  `;
+
+  // In quiz mode, when stepping to cacheCur > 0 and not yet revealed, show PREVIOUS snapshot so user decides!
+  const hideCurrentAnswer = quizMode && cacheCur > 0 && !quizRevealed;
+  const displaySnapIdx = hideCurrentAnswer ? cacheCur - 1 : cacheCur;
+  const curStep = cacheCur > 0 ? cacheSim.steps[cacheCur - 1] : null;
+
+  // Bit Anatomy
+  if (curStep) {
+    const bin32 = (curStep.addr >>> 0).toString(2).padStart(16, '0');
+    const totalShown = Math.max(16, 2 + cacheSim.muxBits + cacheSim.idxBits + 4);
+    const binStr = (curStep.addr >>> 0).toString(2).padStart(totalShown, '0');
+    const bOff = binStr.slice(-2);
+    const bMux = cacheSim.muxBits ? binStr.slice(-(2 + cacheSim.muxBits), -2) : '—';
+    const bIdx = cacheSim.idxBits ? binStr.slice(-(2 + cacheSim.muxBits + cacheSim.idxBits), -(2 + cacheSim.muxBits)) : '—';
+    const bTag = binStr.slice(0, -(2 + cacheSim.muxBits + cacheSim.idxBits));
+    document.getElementById('cacheBitAnatomy').innerHTML = `
+      <div style="font-size:0.84rem; color:var(--muted); margin-top:4px;">
+        Acesso <strong>#${curStep.step}</strong>: <span class="mono" style="color:var(--text); font-weight:700;">${curStep.op === 'W' ? 'Escrita (W)' : 'Leitura (R)'} ${fmtAddr(curStep.addr, cacheCfg.hex)}</span>
+        (decimal = ${curStep.addr} • Bloco = [${curStep.blockWords.map(w => fmtShortAddr(w, cacheCfg.hex)).join(', ')}])
+      </div>
+      <div class="bit-bar">
+        <div class="bit-seg seg-tag"><div class="seg-label">TAG (${cacheSim.tagBits}b)</div><div class="seg-bits">…${bTag}</div><div class="seg-val">= ${curStep.tag}</div></div>
+        <div class="bit-seg seg-idx"><div class="seg-label">ÍNDICE (${cacheSim.idxBits}b)</div><div class="seg-bits">${bIdx}</div><div class="seg-val">Conjunto ${curStep.setIdx}</div></div>
+        <div class="bit-seg seg-mux"><div class="seg-label">MUX (${cacheSim.muxBits}b)</div><div class="seg-bits">${bMux}</div><div class="seg-val">Palavra D${curStep.mux}</div></div>
+        <div class="bit-seg seg-off"><div class="seg-label">BYTE OFFSET (2b)</div><div class="seg-bits">${bOff}</div><div class="seg-val">desprezar</div></div>
+      </div>`;
+  } else {
+    document.getElementById('cacheBitAnatomy').innerHTML = `<div class="banner info">Cache inicialmente <strong>vazia</strong> (todos bits de validade = 0). Clique em <strong>▶ Próximo Acesso</strong> para simular!</div>`;
+  }
+
+  // Quiz Box
+  const quizArea = document.getElementById('cacheQuizArea');
+  if (hideCurrentAnswer && curStep) {
+    quizArea.innerHTML = `
+      <div class="quiz-box">
+        <strong>🎯 Sua vez! Marque os campos do Acesso #${curStep.step} (${curStep.op === 'W' ? 'Escrita' : 'Leitura'} ${fmtAddr(curStep.addr, cacheCfg.hex)}) olhando o estado atual da cache abaixo:</strong>
+        <div class="quiz-checks">
+          <label><input type="checkbox" id="qMiss"> Miss?</label>
+          <label><input type="checkbox" id="qHit"> Hit?</label>
+          <label><input type="checkbox" id="qLoc"> Hit Loc. Esp.?</label>
+          ${cacheCfg.showWBCol ? '<label><input type="checkbox" id="qWB"> Write-Back?</label>' : ''}
+          <label><input type="checkbox" id="qMPL"> M.P. Leitura?</label>
+          <label><input type="checkbox" id="qMPE"> M.P. Escrita?</label>
+        </div>
+        <button class="btn primary" onclick="checkCacheQuiz()">✅ Verificar Resposta</button>
+        <button class="btn" onclick="quizRevealed=true; renderCache();">👁️ Revelar</button>
+      </div>`;
+    document.getElementById('cacheExplanation').innerHTML = '';
+  } else {
+    quizArea.innerHTML = '';
+    if (curStep) {
+      const cls = curStep.wb ? 'warn' : (curStep.hit ? 'good' : 'bad');
+      document.getElementById('cacheExplanation').innerHTML = `<div class="banner ${cls}"><strong>Passo #${curStep.step}:</strong> ${curStep.explain}</div>`;
+    } else {
+      document.getElementById('cacheExplanation').innerHTML = '';
+    }
+  }
+
+  // Visual Sets
+  const snap = cacheSim.snapshots[displaySnapIdx];
+  const setsEl = document.getElementById('cacheVisualSets');
+  setsEl.innerHTML = '';
+  snap.forEach((ways, sIdx) => {
+    const isActiveSet = curStep && curStep.setIdx === sIdx;
+    const setDiv = document.createElement('div');
+    setDiv.className = 'cache-set' + (isActiveSet ? ' active-set' : '');
+    const binIdx = cacheSim.idxBits ? sIdx.toString(2).padStart(cacheSim.idxBits, '0') : '0';
+    let waysHtml = '';
+    for (let w = 0; w < cacheCfg.assoc; w++) {
+      const entry = ways[w];
+      if (!entry) {
+        waysHtml += `<div class="way-box empty">Via ${w} (vazia)</div>`;
+      } else {
+        const isTarget = !hideCurrentAnswer && curStep && curStep.setIdx === sIdx && entry.blockNum === curStep.activeWayBlockNum;
+        const wayCls = isTarget ? (curStep.hit ? ' hit-way' : ' new-way') : '';
+        const orderLabel = w === 0 ? `#1 sai (${cacheCfg.repl})` : `#${w + 1}`;
+        const orderPill = w === 0 ? 'pill-victim' : 'pill-order';
+        const dirtyPill = cacheCfg.write === 'WB'
+          ? (entry.dirty ? `<span class="pill pill-dirty">M=1 (dirty)</span>` : `<span class="pill pill-clean">M=0</span>`)
+          : '';
+        const wordsHtml = entry.words.map((addrVal, dIdx) => {
+          const isCur = !hideCurrentAnswer && curStep && curStep.addr === addrVal && isTarget;
+          const isTrig = addrVal === entry.triggerAddr;
+          return `<div class="word-cell${isTrig ? ' trigger' : ''}${isCur ? ' current' : ''}" title="${isTrig ? 'Palavra que trouxe o bloco' : 'Vizinha'}">D${dIdx}<br>${fmtShortAddr(addrVal, cacheCfg.hex)}</div>`;
+        }).join('');
+        waysHtml += `
+          <div class="way-box${wayCls}">
+            <div class="way-meta">
+              <span class="mono" style="font-weight:700;">Tag ${entry.tag}</span>
+              <div><span class="pill ${orderPill}">${orderLabel}</span> ${dirtyPill}</div>
+            </div>
+            <div class="words-strip">${wordsHtml}</div>
+          </div>`;
+      }
+    }
+    setDiv.innerHTML = `<div class="set-header"><span><strong>Conjunto ${sIdx}</strong> <span class="mono">(${binIdx})</span></span><span>${ways.length}/${cacheCfg.assoc} vias ocupadas</span></div><div class="ways-row">${waysHtml}</div>`;
+    setsEl.appendChild(setDiv);
+  });
+
+  // Table
+  const tbl = document.getElementById('cacheTable');
+  let head = `<thead><tr><th>#</th><th>Acesso</th><th>Conj</th><th>Miss?</th><th>Hit?</th><th>Loc.Esp?</th>${cacheCfg.showWBCol ? '<th>WB?</th>' : ''}<th>M.P. Leit?</th><th>M.P. Escr?</th></tr></thead><tbody>`;
+  let body = '';
+  cacheSim.steps.forEach(st => {
+    const isCur = st.step === cacheCur;
+    const isFuture = st.step > cacheCur || (isCur && hideCurrentAnswer);
+    const isCut = cacheCfg.cutoff && st.step === cacheCfg.cutoff;
+    body += `<tr class="${isCur ? 'current-row' : ''}${isFuture ? ' future-row' : ''}${isCut ? ' cutoff-row' : ''}" style="cursor:pointer" onclick="cacheStep(${st.step})">
+      <td>${st.step}</td>
+      <td class="left mono">${st.op === 'W' ? 'E' : 'L'} ${fmtAddr(st.addr, cacheCfg.hex)}</td>
+      <td class="mono">${st.setIdx}</td>
+      <td class="x-miss">${isFuture ? '' : (st.miss ? 'X' : '')}</td>
+      <td class="x-hit">${isFuture ? '' : (st.hit ? 'X' : '')}</td>
+      <td class="x-loc">${isFuture ? '' : (st.locEsp ? 'X' : '')}</td>
+      ${cacheCfg.showWBCol ? `<td class="x-wb">${isFuture ? '' : (st.wb ? 'X' : '')}</td>` : ''}
+      <td class="x-mp">${isFuture ? '' : (st.mpl ? 'X' : '')}</td>
+      <td class="x-wb">${isFuture ? '' : (st.mpe ? 'X' : '')}</td>
+    </tr>`;
+  });
+  tbl.innerHTML = head + body + '</tbody>';
+}
+
+function checkCacheQuiz() {
+  const st = cacheSim.steps[cacheCur - 1];
+  const uMiss = document.getElementById('qMiss').checked;
+  const uHit = document.getElementById('qHit').checked;
+  const uLoc = document.getElementById('qLoc').checked;
+  const uWB = cacheCfg.showWBCol ? document.getElementById('qWB').checked : st.wb;
+  const uMPL = document.getElementById('qMPL').checked;
+  const uMPE = document.getElementById('qMPE').checked;
+  const ok = (uMiss === st.miss) && (uHit === st.hit) && (uLoc === st.locEsp) && (uWB === st.wb) && (uMPL === st.mpl) && (uMPE === st.mpe);
+  quizRevealed = true;
+  renderCache();
+  const exp = document.getElementById('cacheExplanation');
+  exp.innerHTML = (ok
+    ? `<div class="banner good">🎉 <strong>Perfeito! Você acertou 100% do acesso #${st.step}!</strong> ${st.explain}</div>`
+    : `<div class="banner bad">❌ <strong>Quase lá! Confira o gabarito do acesso #${st.step} na tabela:</strong> ${st.explain}</div>`);
+}
+
+selectCachePreset('p2023');
+
+// ==================== TAB 3: VIRTUAL MEMORY & TLB ====================
+const VM2026_PT_INIT = [
+  [0x00, 1, 0x03], [0x01, 1, 0x08], [0x02, 1, 0x05], [0x03, 0, null],
+  [0x04, 1, 0x0A], [0x05, 1, 0x0F], [0x06, 0, null], [0x07, 1, 0x01],
+  [0x08, 1, 0x09], [0x09, 1, 0x0C], [0x0A, 0, null], [0x0B, 1, 0x04]
+];
+const VM2026_ACCESSES = [0x0245, 0x05A2, 0x09B1, 0x03C8, 0x07D4, 0x08A0, 0x0248, 0x0A10, 0x05C0, 0x01F2];
+let vm2026Data = null;
+let vmCur = 0;
+let vmQuizRevealed = false;
+
+function hex2(n) { return n === null ? '—' : '0x' + n.toString(16).toUpperCase().padStart(2, '0'); }
+function hex4(n) { return '0x' + n.toString(16).toUpperCase().padStart(4, '0'); }
+
+function buildVM2026() {
+  const pol = document.getElementById('vmPolicy2026').value;
+  let tlb = [
+    { vpn: 0x02, frame: 0x05 },
+    { vpn: 0x04, frame: 0x0A },
+    { vpn: 0x07, frame: 0x01 },
+    { vpn: 0x09, frame: 0x0C }
+  ];
+  let pt = VM2026_PT_INIT.map(([vpn, v, f]) => ({ vpn, valid: v, frame: f }));
+  let nextFrame = 0x10;
+  const snaps = [{ tlb: JSON.parse(JSON.stringify(tlb)), pt: JSON.parse(JSON.stringify(pt)) }];
+  const steps = [];
+
+  VM2026_ACCESSES.forEach((va, idx) => {
+    const vpn = (va >> 8) & 0xFF;
+    const off = va & 0xFF;
+    const tIdx = tlb.findIndex(e => e.vpn === vpn);
+    let tlbHit = tIdx !== -1;
+    let pf = false;
+    let evicted = null;
+    let explain = '';
+
+    if (tlbHit) {
+      const entry = tlb[tIdx];
+      if (pol === 'LRU') {
+        tlb.splice(tIdx, 1);
+        tlb.push(entry);
+        explain = `TLB HIT para ${hex2(vpn)} → Moldura ${hex2(entry.frame)}! Pela política LRU, ${hex2(vpn)} vai para o fim da fila (mais recente).`;
+      } else {
+        explain = `TLB HIT para ${hex2(vpn)} → Moldura ${hex2(entry.frame)}! (Modo FIFO: posição na fila não muda.)`;
+      }
+    } else {
+      const ptRow = pt.find(r => r.vpn === vpn);
+      if (ptRow.valid === 0) {
+        pf = true;
+        ptRow.valid = 1;
+        ptRow.frame = nextFrame++;
+        evicted = tlb.shift();
+        tlb.push({ vpn, frame: ptRow.frame });
+        explain = `TLB MISS + PAGE FAULT! ${hex2(vpn)} tinha Válido=0 na Tabela de Páginas. SO traz página do disco para RAM (${hex2(ptRow.frame)}), atualiza PT e substitui ${hex2(evicted.vpn)} na TLB.`;
+      } else {
+        evicted = tlb.shift();
+        tlb.push({ vpn, frame: ptRow.frame });
+        explain = `TLB MISS (Page Hit na RAM)! Consulta Tabela de Páginas → ${hex2(vpn)} está válida na moldura ${hex2(ptRow.frame)}. Insere na TLB expulsando ${hex2(evicted.vpn)}.`;
+      }
+    }
+    steps.push({ step: idx + 1, va, vpn, off, pf, tlbHit, explain });
+    snaps.push({ tlb: JSON.parse(JSON.stringify(tlb)), pt: JSON.parse(JSON.stringify(pt)) });
+  });
+  vm2026Data = { steps, snaps };
+}
+
+function vmStep(n) {
+  vmCur = Math.max(0, Math.min(10, n));
+  vmQuizRevealed = false;
+  renderVM2026();
+}
+
+function renderVM2026() {
+  const quiz = document.getElementById('vmQuizMode').checked;
+  const hideAns = quiz && vmCur > 0 && !vmQuizRevealed;
+  const snap = vm2026Data.snaps[hideAns ? vmCur - 1 : vmCur];
+  const st = vmCur > 0 ? vm2026Data.steps[vmCur - 1] : null;
+  document.getElementById('vmStepLabel').textContent = `Passo ${vmCur} / 10`;
+
+  if (st) {
+    document.getElementById('vmBitSplit2026').innerHTML = `
+      <div class="bit-bar">
+        <div class="bit-seg seg-idx"><div class="seg-label">Nº Página Virtual (8 bits)</div><div class="seg-bits">${hex2(st.vpn)}</div><div class="seg-val">2 primeiros dígitos hexa</div></div>
+        <div class="bit-seg seg-mux"><div class="seg-label">Deslocamento (8 bits / 256B)</div><div class="seg-bits">${hex2(st.off)}</div><div class="seg-val">2 últimos dígitos hexa</div></div>
+      </div>`;
+  } else {
+    document.getElementById('vmBitSplit2026').innerHTML = `<div class="banner info">Estado inicial da TLB e Tabela de Páginas da <strong>Prova 2026 Q2</strong>. Clique em <strong>▶ Próximo Acesso</strong>!</div>`;
+  }
+
+  if (hideAns && st) {
+    document.getElementById('vmQuizArea2026').innerHTML = `
+      <div class="quiz-box">
+        <strong>🎯 Acesso #${st.step}: Endereço Virtual <span class="mono">${hex4(st.va)}</span></strong>
+        <div class="quiz-checks">
+          <label><input type="checkbox" id="vqPF"> Page Fault?</label>
+          <label><input type="checkbox" id="vqHit"> TLB Hit?</label>
+        </div>
+        <button class="btn primary" onclick="checkVMQuiz()">✅ Verificar</button>
+        <button class="btn" onclick="vmQuizRevealed=true; renderVM2026();">👁️ Revelar</button>
+      </div>`;
+    document.getElementById('vmExplain2026').innerHTML = '';
+  } else {
+    document.getElementById('vmQuizArea2026').innerHTML = '';
+    if (st) {
+      const cls = st.pf ? 'bad' : (st.tlbHit ? 'good' : 'warn');
+      document.getElementById('vmExplain2026').innerHTML = `<div class="banner ${cls}"><strong>Passo #${st.step} (${hex4(st.va)}):</strong> ${st.explain}</div>`;
+    } else document.getElementById('vmExplain2026').innerHTML = '';
+  }
+
+  // TLB Table
+  document.getElementById('vmTlbTable2026').innerHTML =
+    `<thead><tr><th>Ordem</th><th>Página Virtual</th><th>Moldura</th></tr></thead><tbody>` +
+    snap.tlb.map((e, i) => `<tr class="${!hideAns && st && e.vpn === st.vpn ? 'current-row' : ''}">
+      <td>${i === 0 ? '<span class="pill pill-victim">LRU (sai 1º)</span>' : (i === 3 ? '<span class="pill pill-order">MRU</span>' : '#' + (i + 1))}</td>
+      <td class="mono">${hex2(e.vpn)}</td><td class="mono">${hex2(e.frame)}</td>
+    </tr>`).join('') + '</tbody>';
+
+  // PT Table
+  document.getElementById('vmPtTable2026').innerHTML =
+    `<thead><tr><th>Pág. Virtual</th><th>Válida</th><th>Moldura</th></tr></thead><tbody>` +
+    snap.pt.map(r => `<tr class="${st && r.vpn === st.vpn ? 'current-row' : ''}">
+      <td class="mono">${hex2(r.vpn)}</td>
+      <td class="${r.valid ? 'x-hit' : 'x-miss'}">${r.valid}</td>
+      <td class="mono">${hex2(r.frame)}</td>
+    </tr>`).join('') + '</tbody>';
+
+  // Output Table
+  document.getElementById('vmOutTable2026').innerHTML =
+    `<thead><tr><th>#</th><th>End. Virtual</th><th>NPV</th><th>Desloc.</th><th>Page Fault</th><th>TLB Hit</th></tr></thead><tbody>` +
+    vm2026Data.steps.map(r => {
+      const isCur = r.step === vmCur;
+      const isFut = r.step > vmCur || (isCur && hideAns);
+      return `<tr class="${isCur ? 'current-row' : ''}${isFut ? ' future-row' : ''}" style="cursor:pointer" onclick="vmStep(${r.step})">
+        <td>${r.step}</td><td class="mono">${hex4(r.va)}</td>
+        <td class="mono">${isFut ? '' : hex2(r.vpn)}</td>
+        <td class="mono">${isFut ? '' : hex2(r.off)}</td>
+        <td class="x-miss">${isFut ? '' : (r.pf ? 'X' : '')}</td>
+        <td class="x-hit">${isFut ? '' : (r.tlbHit ? 'X' : '')}</td>
+      </tr>`;
+    }).join('') + '</tbody>';
+}
+
+function checkVMQuiz() {
+  const st = vm2026Data.steps[vmCur - 1];
+  const ok = (document.getElementById('vqPF').checked === st.pf) && (document.getElementById('vqHit').checked === st.tlbHit);
+  vmQuizRevealed = true;
+  renderVM2026();
+  document.getElementById('vmExplain2026').innerHTML = ok
+    ? `<div class="banner good">🎉 <strong>Acertou!</strong> ${st.explain}</div>`
+    : `<div class="banner bad">❌ <strong>Confira o gabarito:</strong> ${st.explain}</div>`;
+}
+
+// 2024 Q4/Q5 Interactive View
+const VM2024_PT = [
+  [0,0,4],[1,0,4],[2,1,8],[3,0,3],[4,1,3],[5,0,0],[6,1,5],[7,1,1],[8,1,2],[9,1,6]
+];
+const VM2024_TLB = [[4,3],[6,5],[9,6]];
+const VM2024_SEQ = [8, 0, 6, 2, 4];
+
+function renderVM2024(selectedVpn = null) {
+  document.getElementById('vm2024Btns').innerHTML = VM2024_SEQ.map((v, idx) =>
+    `<button class="btn ${selectedVpn === v ? 'primary' : ''}" onclick="renderVM2024(${v})">Acesso #${idx + 1}: Página Virtual ${v}</button>`
+  ).join('');
+
+  document.getElementById('vm2024PT').innerHTML = `<thead><tr><th>PV</th><th>Válido</th><th>Moldura</th></tr></thead><tbody>` +
+    VM2024_PT.map(([p,v,f]) => `<tr class="${selectedVpn === p ? 'current-row' : ''}"><td>${p}</td><td class="${v?'x-hit':'x-miss'}">${v}</td><td>${f}</td></tr>`).join('') + '</tbody>';
+
+  document.getElementById('vm2024TLB').innerHTML = `<thead><tr><th>NPV</th><th>Moldura</th></tr></thead><tbody>` +
+    VM2024_TLB.map(([p,f]) => `<tr class="${selectedVpn === p ? 'current-row' : ''}"><td>${p}</td><td>${f}</td></tr>`).join('') + '</tbody>';
+
+  const diskPages = VM2024_PT.filter(r => r[1] === 0).map(r => r[0]);
+  document.getElementById('vm2024Disk').innerHTML = diskPages.map(p =>
+    `<span class="pill ${selectedVpn === p ? 'pill-dirty' : 'pill-clean'}" style="font-size:0.84rem; padding:5px 10px;">PV ${p}</span>`
+  ).join('');
+
+  const ram = Array(10).fill('—');
+  VM2024_PT.filter(r => r[1] === 1).forEach(([p,_,f]) => ram[f] = `PV ${p}`);
+  document.getElementById('vm2024RAM').innerHTML = `<thead><tr><th>Moldura</th><th>Conteúdo</th></tr></thead><tbody>` +
+    ram.map((c, idx) => `<tr class="${selectedVpn !== null && c === 'PV ' + selectedVpn ? 'current-row' : ''}"><td>${idx}</td><td class="mono">${c}</td></tr>`).join('') + '</tbody>';
+
+  if (selectedVpn !== null) {
+    const inTlb = VM2024_TLB.find(r => r[0] === selectedVpn);
+    const ptRow = VM2024_PT.find(r => r[0] === selectedVpn);
+    let msg = '';
+    if (inTlb) msg = `<div class="banner good"><strong>PV ${selectedVpn}:</strong> ✅ <strong>TLB HIT!</strong> Tradução imediata → Moldura ${inTlb[1]}. Não acessa a Tabela de Páginas na RAM, mas <strong>acessa a RAM (moldura ${inTlb[1]}) para ler o DADO</strong>.</div>`;
+    else if (ptRow[1] === 1) msg = `<div class="banner warn"><strong>PV ${selectedVpn}:</strong> ❌ <strong>TLB MISS</strong> → 1º acesso à RAM para consultar a <strong>Tabela de Páginas</strong> → Válido=1 (Moldura ${ptRow[2]}) → 2º acesso à RAM para ler o <strong>DADO</strong>!</div>`;
+    else msg = `<div class="banner bad"><strong>PV ${selectedVpn}:</strong> ❌ <strong>TLB MISS</strong> → acessa a RAM para consultar a <strong>Tabela de Páginas</strong> → <code>Válido = 0</code> → 🔥 <strong>PAGE FAULT!</strong> SO precisa buscar PV ${selectedVpn} no <strong>Disco</strong> e carregar na RAM.</div>`;
+    document.getElementById('vm2024Explain').innerHTML = msg;
+  } else {
+    document.getElementById('vm2024Explain').innerHTML = '';
+  }
+}
+
+function selectVMMode(mode) {
+  document.getElementById('vmBtn2026').classList.toggle('active-preset', mode === '2026');
+  document.getElementById('vmBtn2024').classList.toggle('active-preset', mode === '2024');
+  document.getElementById('vmPanel2026').style.display = mode === '2026' ? 'block' : 'none';
+  document.getElementById('vmPanel2024').style.display = mode === '2024' ? 'block' : 'none';
+}
+
+buildVM2026();
+renderVM2026();
+renderVM2024(8);
+
+// ==================== TAB 4: CALCULATORS & RANDOM TRAINERS ====================
+function loadCPIPreset(p) {
+  document.getElementById('cpiQuizPrompt').innerHTML = '';
+  const cfg = {
+    '2023': [1.8, 92, 97, 40, 50, 130, 'WT', 50],
+    '2024': [1.5, 98, 93, 37, 50, 80, 'WT', 50],
+    'slide43': [2.0, 98, 96, 36, 50, 100, 'NONE', 0],
+    'wb': [1.6, 95, 92, 30, 40, 100, 'WB_ALPHA', 50]
+  }[p];
+  ['cpiBase','cpiHitI','cpiHitD','cpiMem','cpiSwRatio','cpiPen','cpiPol','cpiAlpha'].forEach((id, i) => document.getElementById(id).value = cfg[i]);
+  calcCPI();
+}
+
+function calcCPI(hide = false) {
+  const base = parseFloat(document.getElementById('cpiBase').value) || 0;
+  const missI = (100 - (parseFloat(document.getElementById('cpiHitI').value) || 0)) / 100;
+  const missD = (100 - (parseFloat(document.getElementById('cpiHitD').value) || 0)) / 100;
+  const fMem = (parseFloat(document.getElementById('cpiMem').value) || 0) / 100;
+  const swRatio = (parseFloat(document.getElementById('cpiSwRatio').value) || 0) / 100;
+  const fSW = fMem * swRatio;
+  const pen = parseFloat(document.getElementById('cpiPen').value) || 0;
+  const pol = document.getElementById('cpiPol').value;
+  const alpha = (parseFloat(document.getElementById('cpiAlpha').value) || 0) / 100;
+
+  const cpiI = 1 * missI * pen;
+  const cpiDMiss = fMem * missD * pen;
+  let cpiDExtra = 0, extraTxt = '';
+  if (pol === 'WT') {
+    cpiDExtra = fSW * pen;
+    extraTxt = `+ Write-Through (${fSW.toFixed(4)} × ${pen}) = ${cpiDExtra.toFixed(4)}`;
+  } else if (pol === 'WB_ALPHA') {
+    cpiDExtra = alpha * cpiDMiss;
+    extraTxt = `+ Write-Back α=${alpha} (${alpha} × ${cpiDMiss.toFixed(4)}) = ${cpiDExtra.toFixed(4)}`;
+  }
+  const cpiD = cpiDMiss + cpiDExtra;
+  const total = base + cpiI + cpiD;
+
+  const html = `
+    <div class="formula-box">
+      TaxaMiss_$I = ${(missI*100).toFixed(1)}% &nbsp;|&nbsp; TaxaMiss_$D = ${(missD*100).toFixed(1)}% &nbsp;|&nbsp; f_SW = ${(fSW*100).toFixed(2)}%<br>
+      CPI_$I = 1 × ${missI.toFixed(3)} × ${pen} = <strong>${cpiI.toFixed(4)}</strong><br>
+      CPI_$D = (${fMem.toFixed(3)} × ${missD.toFixed(3)} × ${pen}) ${extraTxt} = <strong>${cpiD.toFixed(4)}</strong><br>
+      <span style="color:var(--green); font-size:1rem;">CPI_sistema = ${base} + ${cpiI.toFixed(4)} + ${cpiD.toFixed(4)} = <strong>${total.toFixed(4)}</strong></span>
+    </div>`;
+  document.getElementById('cpiOutput').innerHTML = hide
+    ? `<button class="btn green" onclick="calcCPI(false)">👁️ Conferir Resolução Passo a Passo</button>`
+    : html;
+}
+
+function genRandomCPI() {
+  const base = [1.2, 1.5, 1.8, 2.0][Math.floor(Math.random()*4)];
+  const hitI = [92, 94, 95, 96, 98][Math.floor(Math.random()*5)];
+  const hitD = [90, 92, 93, 95, 97][Math.floor(Math.random()*5)];
+  const mem = [30, 35, 36, 40, 44][Math.floor(Math.random()*5)];
+  const swR = [40, 50][Math.floor(Math.random()*2)];
+  const pen = [60, 80, 100, 120, 130][Math.floor(Math.random()*5)];
+  document.getElementById('cpiBase').value = base;
+  document.getElementById('cpiHitI').value = hitI;
+  document.getElementById('cpiHitD').value = hitD;
+  document.getElementById('cpiMem').value = mem;
+  document.getElementById('cpiSwRatio').value = swR;
+  document.getElementById('cpiPen').value = pen;
+  document.getElementById('cpiPol').value = 'WT';
+  document.getElementById('cpiQuizPrompt').innerHTML = `<div class="banner warn">🎲 <strong>Desafio:</strong> CPI base = ${base}, Hit L1-I = ${hitI}%, Hit L1-D = ${hitD}%, ${mem}% acessos à memória (${swR}% são SW), Write-Through, penalidade = ${pen} ciclos. Resolva no papel e clique abaixo para conferir!</div>`;
+  calcCPI(true);
+}
+
+// Cache Bits Calculator
+function loadBitsPreset(w, a, b, addr) {
+  document.getElementById('cbQuizPrompt').innerHTML = '';
+  document.getElementById('cbWords').value = w;
+  document.getElementById('cbAssoc').value = a;
+  document.getElementById('cbBlock').value = b;
+  document.getElementById('cbAddr').value = addr;
+  calcCacheBits();
+}
+function calcCacheBits(hide = false) {
+  const addr = parseInt(document.getElementById('cbAddr').value, 10) || 32;
+  const words = parseInt(document.getElementById('cbWords').value, 10) || 1024;
+  const assoc = parseInt(document.getElementById('cbAssoc').value, 10) || 1;
+  const block = parseInt(document.getElementById('cbBlock').value, 10) || 1;
+  const nBlocks = words / block;
+  const nSets = nBlocks / assoc;
+  const mux = Math.round(Math.log2(block));
+  const idx = nSets <= 1 ? 0 : Math.ceil(Math.log2(nSets));
+  const tag = addr - 2 - mux - idx;
+  const totalBits = nBlocks * (1 + tag + block * 32);
+  const html = `
+    <div class="formula-box">
+      Nº Blocos = ${words} / ${block} = <strong>${nBlocks}</strong> &nbsp;|&nbsp; Nº Conjuntos = ${nBlocks} / ${assoc} = <strong>${nSets}</strong><br>
+      <span style="color:var(--purple);">TAG = ${tag} bits</span> &nbsp;|&nbsp;
+      <span style="color:var(--accent);">ÍNDICE = ${idx} bits</span> &nbsp;|&nbsp;
+      <span style="color:var(--green);">MUX = ${mux} bits</span> &nbsp;|&nbsp;
+      Byte Offset = 2 bits (soma = ${tag + idx + mux + 2})<br>
+      Overhead total (1b válido + tag + dados) = <strong>${totalBits.toLocaleString('pt-BR')} bits</strong> (${(totalBits/8192).toFixed(3)} KB)
+    </div>`;
+  document.getElementById('cbOutput').innerHTML = hide
+    ? `<button class="btn green" onclick="calcCacheBits(false)">👁️ Revelar Bits (Tag / Índice / MUX)</button>`
+    : html;
+}
+function genRandomCacheBits() {
+  const w = [256, 1024, 4096, 8192, 16384, 32768][Math.floor(Math.random()*6)];
+  const a = [1, 2, 4, 8][Math.floor(Math.random()*4)];
+  const b = [1, 2, 4, 8][Math.floor(Math.random()*4)];
+  document.getElementById('cbAddr').value = 32;
+  document.getElementById('cbWords').value = w;
+  document.getElementById('cbAssoc').value = a;
+  document.getElementById('cbBlock').value = b;
+  document.getElementById('cbQuizPrompt').innerHTML = `<div class="banner warn">🎲 <strong>Desafio:</strong> Cache de ${w} palavras, ${a === 1 ? 'Mapeamento Direto' : a + '-way'}, ${b} pal/bloco, endereços 32 bits. Ache Tag, Índice e MUX!</div>`;
+  calcCacheBits(true);
+}
+
+// Virtual Memory Bits Calculator
+function loadVMBitsPreset(addr, pkb, totGB, ramGB) {
+  document.getElementById('vmBQuizPrompt').innerHTML = '';
+  document.getElementById('vmBAddr').value = addr;
+  document.getElementById('vmBPageKB').value = pkb;
+  document.getElementById('vmBTotGB').value = totGB;
+  document.getElementById('vmBRamGB').value = ramGB;
+  calcVMBits();
+}
+function calcVMBits(hide = false) {
+  const addr = parseInt(document.getElementById('vmBAddr').value, 10) || 64;
+  const pkb = parseInt(document.getElementById('vmBPageKB').value, 10) || 16;
+  const totGB = parseInt(document.getElementById('vmBTotGB').value, 10) || 128;
+  const ramGB = parseInt(document.getElementById('vmBRamGB').value, 10) || 64;
+  const pageBytes = pkb * 1024;
+  const offBits = Math.round(Math.log2(pageBytes));
+  const totPages = (totGB * 1024 * 1024) / pkb;
+  const totPageBits = Math.ceil(Math.log2(totPages));
+  const ramPages = (ramGB * 1024 * 1024) / pkb;
+  const ramPageBits = Math.ceil(Math.log2(ramPages));
+  const html = `
+    <div class="formula-box">
+      <strong>a) Total de páginas do sistema (${totGB} GB / ${pkb} KB):</strong> ${totPages.toLocaleString('pt-BR')} páginas (2^${totPageBits})<br>
+      <strong>b) Endereço virtual (${addr} bits):</strong> <span style="color:var(--accent);">${totPageBits} bits</span> para endereçar páginas + <span style="color:var(--green);">${offBits} bits</span> de deslocamento (restam ${addr - totPageBits - offBits} bits não usados)<br>
+      <strong>c) Máximo de páginas na RAM (${ramGB} GB / ${pkb} KB):</strong> ${ramPages.toLocaleString('pt-BR')} páginas (2^${ramPageBits})<br>
+      <strong>d) Endereço real (físico):</strong> <span style="color:var(--purple);">${ramPageBits} bits</span> para página física + <span style="color:var(--green);">${offBits} bits</span> de deslocamento (total = ${ramPageBits + offBits} bits)
+    </div>`;
+  document.getElementById('vmBOutput').innerHTML = hide
+    ? `<button class="btn green" onclick="calcVMBits(false)">👁️ Revelar Resposta (a, b, c, d)</button>`
+    : html;
+}
+function genRandomVMBits() {
+  const addr = [64, 128][Math.floor(Math.random()*2)];
+  const pkb = [4, 8, 16, 32, 64][Math.floor(Math.random()*5)];
+  const ram = [4, 8, 16, 32, 64][Math.floor(Math.random()*5)];
+  const tot = ram * 2;
+  document.getElementById('vmBAddr').value = addr;
+  document.getElementById('vmBPageKB').value = pkb;
+  document.getElementById('vmBTotGB').value = tot;
+  document.getElementById('vmBRamGB').value = ram;
+  document.getElementById('vmBQuizPrompt').innerHTML = `<div class="banner warn">🎲 <strong>Desafio (estilo 2023 Q3):</strong> Endereço virtual de ${addr} bits, páginas de ${pkb} KB, memória total de ${tot} GB (${ram} GB físicos + ${ram} GB swap). Calcule a, b, c e d usando potências de 2!</div>`;
+  calcVMBits(true);
+}
+
+calcCPI();
+calcCacheBits();
+calcVMBits();
+</script>
+</body>
+</html>
